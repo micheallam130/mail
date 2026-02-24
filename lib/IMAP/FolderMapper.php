@@ -11,6 +11,7 @@ namespace OCA\Mail\IMAP;
 
 use Horde_Imap_Client;
 use Horde_Imap_Client_Exception;
+use Horde_Imap_Client_Exception_ServerResponse;
 use Horde_Imap_Client_Socket;
 use OCA\Mail\Account;
 use OCA\Mail\Exception\ServiceException;
@@ -111,16 +112,22 @@ class FolderMapper {
 		foreach ($folders as $folder) {
 			$acls = null;
 			if ($hasAcls && !in_array('\\noselect', array_map('strtolower', $folder->getAttributes()), true)) {
-				$acls = (string)$client->getMyACLRights($folder->getMailbox());
+				try {
+					$acls = (string)$client->getMyACLRights($folder->getMailbox());
+				} catch (Horde_Imap_Client_Exception_ServerResponse $e) {
+					// FolderMapper.getFolders can return mailboxes that we are unable to access.
+					$this->logger->debug('Unable to fetch acls for mailbox ' . $folder->getMailbox(), [
+						'exception' => $e,
+					]);
+				}
 			}
-
 			$folder->setMyAcls($acls);
 		}
 	}
 
 	/**
 	 * @param Horde_Imap_Client_Socket $client
-	 * @param string $mailbox
+	 * @param list<string> $mailboxes
 	 *
 	 * @throws Horde_Imap_Client_Exception
 	 *
@@ -130,20 +137,18 @@ class FolderMapper {
 		array $mailboxes): array {
 		$statuses = [];
 		foreach ($mailboxes as $mailbox) {
-			$status = $client->status($mailbox);
 			try {
+				$status = $client->status($mailbox, Horde_Imap_Client::STATUS_MESSAGES | Horde_Imap_Client::STATUS_UNSEEN);
 				if (!isset($status['messages'], $status['unseen'])) {
-					throw new ServiceException('Could not fetch stats of mailbox: ' . $mailbox);
+					continue;
 				}
 				$statuses[$mailbox] = new MailboxStats(
 					$status['messages'],
 					$status['unseen'],
 				);
-			} catch (ServiceException $e) {
-				$this->logger->warning($e->getMessage(), [
+			} catch (Horde_Imap_Client_Exception_ServerResponse $e) {
+				$this->logger->debug('Unable to fetch status for mailbox ' . $mailbox, [
 					'exception' => $e,
-					'mailboxes' => $mailboxes,
-					'status' => $status,
 				]);
 			}
 		}
