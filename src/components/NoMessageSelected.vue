@@ -9,7 +9,7 @@
 		:class="{ 'no-message-selected--themed': isThemed }"
 		:style="{ backgroundImage: isThemed ? undefined : backgroundImgSrc }">
 		<div class="no-message-selected__heading">
-			{{ t('mail', 'Welcome to {productName} Mail', { productName }, null, { escape: false }) }}
+			{{ t('mail', 'Welcome to {productName} Mail', { productName }) }}
 		</div>
 		<div class="no-message-selected__text">
 			{{ t('mail', 'Start writing a message by clicking below or select an existing message to display its contents') }}
