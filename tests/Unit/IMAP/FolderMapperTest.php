@@ -239,7 +239,7 @@ class FolderMapperTest extends TestCase {
 		$this->mapper->fetchFolderAcls([$inaccessibleFolder, $normalFolder], $client);
 	}
 
-	public function testGetFoldersStatusAsObject(): void {
+	public function testGetFolderStatus(): void {
 		$client = $this->createMock(Horde_Imap_Client_Socket::class);
 		$client->expects($this->once())
 			->method('status')
@@ -249,14 +249,12 @@ class FolderMapperTest extends TestCase {
 				'unseen' => 2,
 			]);
 
-		$stats = $this->mapper->getFoldersStatusAsObject($client, ['INBOX']);
+		$stats = $this->mapper->getFolderStatus($client, 'INBOX');
 
-		self::assertArrayHasKey('INBOX', $stats);
-		$expected = new MailboxStats(123, 2);
-		self::assertEquals($expected, $stats['INBOX']);
+		self::assertEquals(new MailboxStats(123, 2), $stats);
 	}
 
-	public function testGetFoldersStatusAsObjectNullStats(): void {
+	public function testGetFolderStatusNullStats(): void {
 		$client = $this->createMock(Horde_Imap_Client_Socket::class);
 		$client->expects($this->once())
 			->method('status')
@@ -266,29 +264,22 @@ class FolderMapperTest extends TestCase {
 				'unseen' => 2,
 			]);
 
-		$stats = $this->mapper->getFoldersStatusAsObject($client, ['INBOX']);
+		$stats = $this->mapper->getFolderStatus($client, 'INBOX');
 
-		self::assertArrayNotHasKey('INBOX', $stats);
+		self::assertNull($stats);
 	}
 
-	public function testGetFoldersStatusAsObjectSkipsInaccessibleMailbox(): void {
+	public function testGetFolderStatusInaccessibleMailbox(): void {
 		$client = $this->createMock(Horde_Imap_Client_Socket::class);
-		$client->expects($this->exactly(2))
+		$client->expects($this->once())
 			->method('status')
-			->willReturnCallback(function (string $mailbox) {
-				if ($mailbox === 'inaccessible') {
-					throw $this->createMock(Horde_Imap_Client_Exception_ServerResponse::class);
-				}
-				return ['messages' => 5, 'unseen' => 1];
-			});
+			->willThrowException($this->createMock(Horde_Imap_Client_Exception_ServerResponse::class));
 		$this->logger->expects($this->once())
 			->method('debug');
 
-		$stats = $this->mapper->getFoldersStatusAsObject($client, ['inaccessible', 'INBOX']);
+		$stats = $this->mapper->getFolderStatus($client, 'inaccessible');
 
-		self::assertArrayNotHasKey('inaccessible', $stats);
-		self::assertArrayHasKey('INBOX', $stats);
-		self::assertEquals(new MailboxStats(5, 1), $stats['INBOX']);
+		self::assertNull($stats);
 	}
 
 	public function testDetectSpecialUseFromAttributes() {

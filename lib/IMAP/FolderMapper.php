@@ -11,7 +11,6 @@ namespace OCA\Mail\IMAP;
 
 use Horde_Imap_Client;
 use Horde_Imap_Client_Exception;
-use Horde_Imap_Client_Exception_ServerResponse;
 use Horde_Imap_Client_Socket;
 use OCA\Mail\Account;
 use OCA\Mail\Exception\ServiceException;
@@ -99,11 +98,6 @@ class FolderMapper {
 
 	/**
 	 * @param Folder[] $folders
-	 * @param Horde_Imap_Client_Socket $client
-	 *
-	 * @throws Horde_Imap_Client_Exception
-	 *
-	 * @return void
 	 */
 	public function fetchFolderAcls(array $folders,
 		Horde_Imap_Client_Socket $client): void {
@@ -114,8 +108,8 @@ class FolderMapper {
 			if ($hasAcls && !in_array('\\noselect', array_map('strtolower', $folder->getAttributes()), true)) {
 				try {
 					$acls = (string)$client->getMyACLRights($folder->getMailbox());
-				} catch (Horde_Imap_Client_Exception_ServerResponse $e) {
-					// FolderMapper.getFolders can return mailboxes that we are unable to access.
+				} catch (Horde_Imap_Client_Exception $e) {
+					// FolderMapper::getFolders may return mailboxes that could not be accessed.
 					$this->logger->debug('Unable to fetch acls for mailbox ' . $folder->getMailbox(), [
 						'exception' => $e,
 					]);
@@ -125,34 +119,18 @@ class FolderMapper {
 		}
 	}
 
-	/**
-	 * @param Horde_Imap_Client_Socket $client
-	 * @param list<string> $mailboxes
-	 *
-	 * @throws Horde_Imap_Client_Exception
-	 *
-	 * @return MailboxStats[]
-	 */
-	public function getFoldersStatusAsObject(Horde_Imap_Client_Socket $client,
-		array $mailboxes): array {
-		$statuses = [];
-		foreach ($mailboxes as $mailbox) {
-			try {
-				$status = $client->status($mailbox, Horde_Imap_Client::STATUS_MESSAGES | Horde_Imap_Client::STATUS_UNSEEN);
-				if (!isset($status['messages'], $status['unseen'])) {
-					continue;
-				}
-				$statuses[$mailbox] = new MailboxStats(
-					$status['messages'],
-					$status['unseen'],
-				);
-			} catch (Horde_Imap_Client_Exception_ServerResponse $e) {
-				$this->logger->debug('Unable to fetch status for mailbox ' . $mailbox, [
-					'exception' => $e,
-				]);
+	public function getFolderStatus(Horde_Imap_Client_Socket $client, string $mailbox): ?MailboxStats {
+		try {
+			$status = $client->status($mailbox, Horde_Imap_Client::STATUS_MESSAGES | Horde_Imap_Client::STATUS_UNSEEN);
+			if (isset($status['messages'], $status['unseen'])) {
+				return new MailboxStats($status['messages'], $status['unseen']);
 			}
+		} catch (Horde_Imap_Client_Exception $e) {
+			$this->logger->debug('Unable to fetch status for mailbox ' . $mailbox, [
+				'exception' => $e,
+			]);
 		}
-		return $statuses;
+		return null;
 	}
 
 	/**
