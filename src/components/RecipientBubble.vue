@@ -210,7 +210,7 @@ export default {
 		try {
 			this.avatarUrl = await fetchAvatarUrlMemoized(this.email)
 		} catch (error) {
-			console.debug('no avatar for ' + this.email, {
+			logger.debug('no avatar for ' + this.email, {
 				error,
 			})
 		}
@@ -253,11 +253,11 @@ export default {
 		onClickAddToContact() {
 			if (this.selection === ContactSelectionStateEnum.new) {
 				if (this.newContactName !== '') {
-					newContact(this.newContactName.trim(), this.email).then((res) => console.debug('ContactIntegration', res))
+					newContact(this.newContactName.trim(), this.email).then((res) => logger.debug('ContactIntegration', res))
 				}
 			} else if (this.selection === ContactSelectionStateEnum.existing) {
 				if (this.selectedContact) {
-					addToContact(this.selectedContact.id, this.email).then((res) => console.debug('ContactIntegration', res))
+					addToContact(this.selectedContact.id, this.email).then((res) => logger.debug('ContactIntegration', res))
 				}
 			}
 		},

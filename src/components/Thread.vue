@@ -188,7 +188,7 @@ export default {
 		threadSubject() {
 			const thread = this.thread
 			if (thread.length === 0) {
-				console.warn('thread is empty')
+				logger.warn('thread is empty')
 				return ''
 			}
 			return thread[0].subject || this.t('mail', 'No subject')
