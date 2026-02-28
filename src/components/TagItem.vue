@@ -64,6 +64,7 @@
 
 <script>
 import { showInfo } from '@nextcloud/dialogs'
+import logger from '../logger.js'
 import { NcActionInput as ActionInput, NcActions as Actions, NcActionText as ActionText, NcLoadingIcon as IconLoading, NcActionButton, NcColorPicker } from '@nextcloud/vue'
 import { mapStores } from 'pinia'
 import IconEdit from 'vue-material-design-icons/PencilOutline.vue'
@@ -131,7 +132,7 @@ export default {
 				this.showSaving = false
 			} catch (error) {
 				showInfo(t('mail', 'An error occurred, unable to rename the tag.'))
-				console.error(error)
+				logger.error(error)
 				this.showSaving = true
 			}
 		},
@@ -159,7 +160,7 @@ export default {
 				this.showSaving = false
 			} catch (error) {
 				showInfo(t('mail', 'An error occurred, unable to rename the tag.'))
-				console.error(error)
+				logger.error(error)
 				this.renameTagLabel = false
 				this.renameTagInput = false
 				this.showSaving = true

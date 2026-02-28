@@ -53,6 +53,7 @@
 
 <script>
 import { showError, showInfo } from '@nextcloud/dialogs'
+import logger from '../logger.js'
 import { NcActionInput as ActionInput, NcActionText as ActionText, NcLoadingIcon as IconLoading, NcModal as Modal, NcButton } from '@nextcloud/vue'
 import { mapStores } from 'pinia'
 import IconAdd from 'vue-material-design-icons/Plus.vue'
@@ -179,7 +180,7 @@ export default {
 					color: randomColor(displayName),
 				})
 			} catch (error) {
-				console.debug(error)
+				logger.debug(error)
 				showError(this.t('mail', 'An error occurred, unable to create the tag.'))
 			} finally {
 				this.showSaving = false
@@ -223,7 +224,7 @@ export default {
 				this.showSaving = false
 			} catch (error) {
 				showInfo(t('mail', 'An error occurred, unable to rename the tag.'))
-				console.error(error)
+				logger.error(error)
 				this.renameTagLabel = false
 				this.renameTagInput = false
 				this.showSaving = true
